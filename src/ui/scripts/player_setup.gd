@@ -29,13 +29,16 @@ func _build_room() -> void:
 	_block(Vector2(-20, 270), Vector2(40, 540))
 	_block(Vector2(980, 270), Vector2(40, 540))
 	_block(Vector2(480, -20), Vector2(960, 40))
-	var platform := _block(Vector2(480, 350), Vector2(180, 20))
-	platform.collision_layer = 2
-	platform.get_node("CollisionShape2D").one_way_collision = true
 	var ladder := LADDER.instantiate()
 	ladder.segments = 2
 	ladder.position = Vector2(480, 480)
 	add_child(ladder)
+	# Movement places the player's feet at the summit when climbing ends.
+	var summit := to_local(Vector2(ladder.global_position.x, ladder.get_top_y()))
+	var platform_size := Vector2(180, 20)
+	var platform := _block(summit + Vector2(0, platform_size.y / 2.0), platform_size)
+	platform.collision_layer = 2
+	platform.get_node("CollisionShape2D").one_way_collision = true
 	camera = Camera2D.new()
 	camera.position = Vector2(480, 270)
 	add_child(camera)
@@ -85,7 +88,7 @@ func _build_ui() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
 	var back := Button.new()
-	back.text = "VOLVER AL MENÚ (Esc)"
+	back.text = "VOLVER AL MENÚ (Esc / B)"
 	# Space / pad A are gameplay jumps, even after mouse or Tab navigation.
 	back.focus_mode = Control.FOCUS_NONE
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -103,7 +106,9 @@ func _label(text: String) -> Label:
 func _input(event: InputEvent) -> void:
 	if returning:
 		return
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	var keyboard_cancel := event is InputEventKey and event.is_action_pressed("ui_cancel") and not event.is_echo()
+	var controller_cancel: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B
+	if keyboard_cancel or controller_cancel:
 		_return_to_menu()
 		get_viewport().set_input_as_handled()
 		return

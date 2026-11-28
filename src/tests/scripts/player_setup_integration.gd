@@ -171,7 +171,13 @@ func run() -> void:
 	await frames(6)
 	if not check(left_move.ladder_contacts > 0 and left_move.climbing and left.position.y < focus_y, "focus loss retains ladder overlaps so fresh up resumes climbing"):
 		return
+	await frames(70)
 	button(1, JOY_BUTTON_DPAD_UP, false)
+	button(1, JOY_BUTTON_DPAD_RIGHT, true)
+	await frames(18)
+	button(1, JOY_BUTTON_DPAD_RIGHT, false)
+	if not check(left.position.x > 520.0 and left.position.x < 560.0 and left.is_on_floor() and left.position.y < 360.0, "player climbs from the floor and walks onto the raised platform (position: %s, grounded: %s)" % [left.position, left.is_on_floor()]):
+		return
 	axis(1, JOY_AXIS_LEFT_X, 1.0)
 	axis(0, JOY_AXIS_LEFT_X, -1.0)
 	room.connected.erase(1)
@@ -196,12 +202,18 @@ func run() -> void:
 		return
 	if not check(Progress.snapshot_inventory() == inventory and Progress.completed_levels == campaign and Progress.recorded_discoveries == discoveries and Progress.character_unlocks == unlocks, "practice never changes campaign or attempt records"):
 		return
-	room._return_to_menu()
+	button(0, JOY_BUTTON_START, true)
+	await settle()
+	button(0, JOY_BUTTON_START, false)
+	if not check(room.slots[0].device == 1 and room.slots[1] != null and room.slots[1].device == 0, "two controller owners are present before returning to the menu"):
+		return
+	button(0, JOY_BUTTON_B, true)
 	for i in 10:
 		await settle()
 		if current_scene != room:
 			break
-	if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/front_end.tscn", "practice can return to the solo menu"):
+	button(0, JOY_BUTTON_B, false)
+	if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/front_end.tscn", "controller cancel returns from practice to the solo menu"):
 		return
 	var menu: Node = current_scene
 	var practice_button: Button
@@ -222,7 +234,12 @@ func run() -> void:
 	key(KEY_ENTER, false)
 	if not check(current_scene.slots[0].device == -1, "production connection check permits keyboard join"):
 		return
-	print("PASS: keyboard + controller and two synthetic controllers; ownership, equality, no collision, join/leave/disconnect/rejoin/focus, remapping, ladder and campaign isolation")
+	key(KEY_ESCAPE, true)
+	await settle()
+	key(KEY_ESCAPE, false)
+	if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/front_end.tscn", "keyboard cancel still returns from practice to the solo menu"):
+		return
+	print("PASS: owned input with keyboard + controller and two synthetic controllers; equal abilities, no player collision, safe lifecycle, ladder-to-platform traversal, keyboard/controller menu return and campaign isolation")
 	current_scene.free()
 	current_scene = null
 	quit(0)

@@ -33,7 +33,7 @@ Five focused checks pass on Linux with Godot `4.8.beta3.official.c51ff06e8`:
 
 | Check | Evidence covered |
 | --- | --- |
-| `player_setup_integration.gd` | Raw-event keyboard + controller and two-controller input; connection inventory fixture; duplicate/full/disconnected claims; equal physics parameters and jumps; independent motion/crouch/climb; deadzone; held jump; remapped keys; physical player pass-through; safe leave/disconnect/rejoin/focus; campaign state isolation; menu entry/return and fresh production room. |
+| `player_setup_integration.gd` | Raw-event keyboard + controller and two-controller input; connection inventory fixture; duplicate/full/disconnected claims; equal physics parameters and jumps; independent motion/crouch/climb; deadzone; held jump; remapped keys; physical player pass-through; safe leave/disconnect/rejoin/focus; campaign state isolation; menu entry/return and fresh production room. The PR review follow-up also exercises climbing from the floor and walking while grounded on the raised platform, plus returning to the menu with controller B or keyboard Escape. |
 | `jump_assists_integration.gd` | Existing solo coyote time, jump buffer and corner correction. |
 | `contextual_interaction_integration.gd` | Existing portal proximity, remapped interaction and lock behavior. |
 | `front_end_navigation_integration.gd` | Competing/duplicate solo menu actions, failed scene requests and retries. |
@@ -47,7 +47,9 @@ The sandbox reports unavailable desktop GameMode/DBus and ObjectDB shutdown warn
 
 ## Independent verification
 
-The initial independent review found that focus loss cleared ladder overlaps, preventing a stationary player from climbing again. The correction separates transient input clearing from relocation reset and adds a focus/resume ladder regression. The [independent revalidation report](verification/issue-21/independent/revalidation/final-integration-report.md) records a functional PASS for corrected manifest `198c3bd18dc7b28853fb93608d432f6ee0bedcae1d7ee50804d106a6084773f4`, with overall acceptance blocked on hardware evidence at the time of review. That verdict applies to its recorded candidate, not later documentation updates or the unspecified build in the human report below. A passing automation result cannot clear physical-device criteria.
+The initial independent review found that focus loss cleared ladder overlaps, preventing a stationary player from climbing again. The correction separates transient input clearing from relocation reset and adds a focus/resume ladder regression. The independent revalidation records a functional PASS for corrected manifest `198c3bd18dc7b28853fb93608d432f6ee0bedcae1d7ee50804d106a6084773f4`, with overall acceptance blocked on hardware evidence at the time of review. The verdict applies to that recorded candidate. See the [independent revalidation report](verification/issue-21/independent/revalidation/final-integration-report.md).
+
+The public PR review identified a 12-pixel gap between the ladder summit and the platform surface, plus a missing controller return action. The follow-up derives the platform surface from the summit and adds controller B as a menu cancel while retaining A for jumping, Start for joining and Back for leaving a slot. The integration check now covers both paths. See the [ladder finding](https://github.com/stevdrey/path-of-light/pull/51#discussion_r4725548291) and [controller finding](https://github.com/stevdrey/path-of-light/pull/51#discussion_r4725548293).
 
 ## Human-reported observation
 
