@@ -20,11 +20,12 @@ func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
 
-func key(code: int, pressed: bool) -> void:
+func key(code: int, pressed: bool, echo := false) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
 	event.keycode = code
 	event.pressed = pressed
+	event.echo = echo
 	Input.parse_input_event(event)
 
 func button(device: int, code: int, pressed: bool) -> void:
@@ -100,6 +101,22 @@ func run() -> void:
 		return
 	key(KEY_SPACE, false)
 	button(0, JOY_BUTTON_A, false)
+	for climb_key in [KEY_UP, KEY_W]:
+		key(climb_key, true)
+		await frames(70)
+		if not check(left.is_on_floor() and left_move.ladder_contacts == 0, "keyboard player lands on flat ground while holding %s" % OS.get_keycode_string(climb_key)):
+			return
+		key(KEY_SPACE, true)
+		await frames(2)
+		if not check(left.velocity.y < -400 and right.is_on_floor(), "Space jumps only the keyboard player while %s remains held" % OS.get_keycode_string(climb_key)):
+			return
+		await frames(70)
+		key(KEY_SPACE, true, true)
+		await frames(2)
+		if not check(left.is_on_floor(), "Space key echo does not jump while %s remains held" % OS.get_keycode_string(climb_key)):
+			return
+		key(KEY_SPACE, false)
+		key(climb_key, false)
 	# Remapping changes only the keyboard adapter, including alternate bindings.
 	var settings := root.get_node("GameSettings")
 	settings.bind_key("move_right", KEY_E, false)

@@ -15,7 +15,7 @@ func _physics_process(_delta: float) -> void:
 	jump_pending = false
 
 func accepts_independent_jump(_event: InputEvent) -> bool:
-	# feed_event already owns jump edges, including Space + Up together.
+	# The room routes events through feed_event so device ownership applies.
 	return false
 
 func feed_event(event: InputEvent) -> void:
@@ -23,11 +23,15 @@ func feed_event(event: InputEvent) -> void:
 		if device != KEYBOARD or event.echo:
 			return
 		var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		var source := "key_%d" % code
+		# Jump-only keys can also jump while a shared climb/jump key is held.
+		if not held.has(source) and super.accepts_independent_jump(event):
+			jump_pending = true
 		var actions: Array[String] = []
 		for action in ACTIONS:
 			if event.is_action(action):
 				actions.append(action)
-		_set_held("key_%d" % code, actions, event.pressed)
+		_set_held(source, actions, event.pressed)
 	elif event is InputEventJoypadButton and event.device == device:
 		var actions: Array[String] = []
 		match event.button_index:
