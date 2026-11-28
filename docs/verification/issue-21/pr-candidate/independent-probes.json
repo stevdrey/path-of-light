@@ -1,0 +1,40 @@
+[
+  {
+    "name": "focus-ladder",
+    "command": [
+      "/opt/Godot/Godot_v4.8-beta3_linux.x86_64",
+      "--headless",
+      "--path",
+      "/home/stevdrey/Projects/Godot/Experiment 2D Platform/experiment-2d-platform",
+      "--script",
+      "res://docs/verification/issue-21/independent/focus-ladder-repro.gd"
+    ],
+    "environment": {
+      "XDG_DATA_HOME": "/tmp/issue21-independent-0cgohm7p/focus-ladder/data",
+      "XDG_CONFIG_HOME": "/tmp/issue21-independent-0cgohm7p/focus-ladder/config",
+      "XDG_CACHE_HOME": "/tmp/issue21-independent-0cgohm7p/focus-ladder/cache"
+    },
+    "exit_code": 0,
+    "stdout_sha256": "1106c1b2fac4722c0d3583299c57dc3b0e352c90c16077d57a0a91584a3a9542",
+    "stderr_sha256": "58e8ec7708d5ac02441ea1a51fc808864133db9772d0ca1d2504ce54cb70e02c"
+  },
+  {
+    "name": "adapter-edges",
+    "command": [
+      "/opt/Godot/Godot_v4.8-beta3_linux.x86_64",
+      "--headless",
+      "--path",
+      "/home/stevdrey/Projects/Godot/Experiment 2D Platform/experiment-2d-platform",
+      "--script",
+      "res://docs/verification/issue-21/pr-candidate/adapter-edges.gd"
+    ],
+    "environment": {
+      "XDG_DATA_HOME": "/tmp/issue21-independent-0cgohm7p/adapter-edges/data",
+      "XDG_CONFIG_HOME": "/tmp/issue21-independent-0cgohm7p/adapter-edges/config",
+      "XDG_CACHE_HOME": "/tmp/issue21-independent-0cgohm7p/adapter-edges/cache"
+    },
+    "exit_code": 0,
+    "stdout_sha256": "1a7cc4f4cb5b0ba21f463ac35b23aeba96ae246040389869ebf4841d381feec0",
+    "stderr_sha256": "58e8ec7708d5ac02441ea1a51fc808864133db9772d0ca1d2504ce54cb70e02c"
+  }
+]
