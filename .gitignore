@@ -4,3 +4,6 @@
 
 # Godot import metadata (regenerated locally; see README)
 *.import
+
+# Local runtime and verification logs
+*.log

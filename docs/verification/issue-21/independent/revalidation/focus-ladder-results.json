@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/opt/Godot/Godot_v4.8-beta3_linux.x86_64",
+    "--headless",
+    "--path",
+    "/home/stevdrey/Projects/Godot/Experiment 2D Platform/experiment-2d-platform",
+    "--script",
+    "/home/stevdrey/Projects/Godot/Experiment 2D Platform/experiment-2d-platform/docs/verification/issue-21/independent/focus-ladder-repro.gd"
+  ],
+  "environment": {
+    "XDG_DATA_HOME": "/tmp/issue21-revalidate-focus-u1o4jd5l/data",
+    "XDG_CONFIG_HOME": "/tmp/issue21-revalidate-focus-u1o4jd5l/config",
+    "XDG_CACHE_HOME": "/tmp/issue21-revalidate-focus-u1o4jd5l/cache"
+  },
+  "exit_code": 0
+}
