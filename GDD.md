@@ -231,6 +231,8 @@ E03-03 extends local saves to separate discovery, world-reward and character-unl
 
 ## 12. Scope and production
 
+E04-01 now provides a menu-accessible two-player input setup/practice room, with one keyboard plus controller or two distinct controller owners, provisional Lila/Sol slot markers, equal movement and no player collision. This explicitly approved foundation does not enable campaign co-op or implement final protagonist artwork. Synthetic input checks and remaining hardware/human gaps are recorded in [input evidence](docs/player-input-evidence.md) and [ADR 0002](docs/adr/0002-coop-ownership.md); campaign camera, recovery and exits remain E04-02/E04-03 work.
+
 ### First milestone: representative playable slice
 
 Build one world of four short levels with an introduction, combination, secret, and finale; prototype one post-ending discovery path with its entrance, reward, and album record; include preliminary final controls, assist mode, saving, level selection, and local co-op. Adapt reusable project elements, measure the actual length of current levels, and verify asset licenses. The milestone must demonstrate fun and clarity before expanding the campaign.

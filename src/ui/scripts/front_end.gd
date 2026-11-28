@@ -76,6 +76,7 @@ func _build_ui() -> void:
 	play_button = _add_button(main_panel, "JUGAR", _play)
 	_add_button(main_panel, "OPCIONES", _open_options)
 	map_button = _add_button(main_panel, "MAPA DE NIVELES", _open_map)
+	_add_button(main_panel, "PRÁCTICA · DOS JUGADORES", func(): _queue_scene("res://src/ui/player_setup.tscn"))
 	_add_button(main_panel, "SALIR", func(): get_tree().quit())
 	save_notice = _label(Progress.campaign_notice(), 14)
 	save_notice.custom_minimum_size.x = 380
