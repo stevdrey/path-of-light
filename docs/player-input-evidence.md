@@ -51,6 +51,8 @@ The initial independent review found that focus loss cleared ladder overlaps, pr
 
 The public PR review identified a 12-pixel gap between the ladder summit and the platform surface, plus a missing controller return action. The follow-up derives the platform surface from the summit and adds controller B as a menu cancel while retaining A for jumping, Start for joining and Back for leaving a slot. The integration check now covers both paths. See the [ladder finding](https://github.com/stevdrey/path-of-light/pull/51#discussion_r4725548291) and [controller finding](https://github.com/stevdrey/path-of-light/pull/51#discussion_r4725548293).
 
+The controller navigation follow-up lets A activate the focused practice button in the main menu. The integration check now returns to the menu with B, moves focus with the D-pad, then opens a fresh room with A. It also checks that pressing A while Play has focus does not open practice. These checks use synthetic input.
+
 ## Human-reported observation
 
 On 2026-11-27, the user reported testing with a keyboard and a controller: both players were identifiable and moved correctly and independently. This provides a limited human observation for that combination; the agent did not directly witness the test. See the [user report](verification/issue-21/hardware/2026-11-27-user-report.md).

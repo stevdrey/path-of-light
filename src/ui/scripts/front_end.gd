@@ -76,7 +76,8 @@ func _build_ui() -> void:
 	play_button = _add_button(main_panel, "JUGAR", _play)
 	_add_button(main_panel, "OPCIONES", _open_options)
 	map_button = _add_button(main_panel, "MAPA DE NIVELES", _open_map)
-	_add_button(main_panel, "PRÁCTICA · DOS JUGADORES", func(): _queue_scene("res://src/ui/player_setup.tscn"))
+	var practice_button := _add_button(main_panel, "PRÁCTICA · DOS JUGADORES", func(): _queue_scene("res://src/ui/player_setup.tscn"))
+	practice_button.gui_input.connect(_on_practice_input.bind(practice_button))
 	_add_button(main_panel, "SALIR", func(): get_tree().quit())
 	save_notice = _label(Progress.campaign_notice(), 14)
 	save_notice.custom_minimum_size.x = 380
@@ -134,6 +135,13 @@ func _add_button(parent: Node, caption: String, callback: Callable) -> Button:
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
+
+func _on_practice_input(event: InputEvent, button: Button) -> void:
+	if button.disabled or not button.has_focus():
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
+		button.accept_event()
+		button.pressed.emit()
 
 # The style handles hover/focus/pressed; the small scale change adds tactile feedback.
 func _add_button_feedback(button: Button) -> void:

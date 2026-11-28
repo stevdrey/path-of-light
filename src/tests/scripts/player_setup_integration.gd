@@ -222,12 +222,25 @@ func run() -> void:
 			practice_button = child
 	if not check(practice_button != null, "practice is accessible from the main menu"):
 		return
-	practice_button.pressed.emit()
+	await settle()
+	button(0, JOY_BUTTON_A, true)
+	button(0, JOY_BUTTON_A, false)
+	await settle()
+	if not check(current_scene == menu and menu.play_button.has_focus(), "controller A does not open practice while Play has focus"):
+		return
+	for i in 3:
+		button(0, JOY_BUTTON_DPAD_DOWN, true)
+		button(0, JOY_BUTTON_DPAD_DOWN, false)
+		await settle()
+	if not check(practice_button.has_focus(), "controller D-pad reaches the practice button"):
+		return
+	button(0, JOY_BUTTON_A, true)
 	for i in 10:
 		await settle()
 		if current_scene != menu:
 			break
-	if not check(current_scene.scene_file_path == "res://src/ui/player_setup.tscn" and current_scene.slots == [null, null], "menu opens a fresh room without stale device assignments"):
+	button(0, JOY_BUTTON_A, false)
+	if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/player_setup.tscn" and current_scene.slots == [null, null], "controller A on the focused button opens a fresh practice room"):
 		return
 	key(KEY_ENTER, true)
 	await settle()
@@ -239,7 +252,7 @@ func run() -> void:
 	key(KEY_ESCAPE, false)
 	if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/front_end.tscn", "keyboard cancel still returns from practice to the solo menu"):
 		return
-	print("PASS: owned input with keyboard + controller and two synthetic controllers; equal abilities, no player collision, safe lifecycle, ladder-to-platform traversal, keyboard/controller menu return and campaign isolation")
+	print("PASS: owned input with keyboard + controller and two synthetic controllers; equal abilities, no player collision, safe lifecycle, ladder-to-platform traversal, controller menu entry, keyboard/controller menu return and campaign isolation")
 	current_scene.free()
 	current_scene = null
 	quit(0)
