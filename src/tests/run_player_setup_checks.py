@@ -6,17 +6,33 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKS = ("player_setup", "jump_assists", "contextual_interaction",
           "front_end_navigation", "two_levels")
-ALLOWED_ERRORS = ("resources still in use at exit",)
+TEARDOWN_ERROR = re.compile(r"ERROR: [1-9][0-9]* resources still in use at exit \(run with --verbose for details\)\.")
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def failure_diagnostics(check, stdout, stderr):
+    failures = []
+    for is_stderr, stream in ((False, stdout), (True, stderr)):
+        for line in stream.decode(errors="replace").splitlines():
+            if any(token in line for token in ("SCRIPT ERROR", "Parse Error", "FAIL:")):
+                failures.append(line)
+            # Godot prefixes engine errors with ERROR:. Library messages such as
+            # GameMode ERROR: are retained in stderr outside this classification.
+            elif line.lstrip().startswith("ERROR:"):
+                if is_stderr and check == "two_levels" and TEARDOWN_ERROR.fullmatch(line):
+                    continue
+                failures.append(line)
+    return failures
 
 
 def main():
@@ -55,13 +71,9 @@ def main():
             stdout, stderr, code = exc.stdout or b"", exc.stderr or b"", "timeout"
         for stream, data in (("stdout", stdout), ("stderr", stderr)):
             (args.output / f"{name}.{stream}.log").write_bytes(data)
-        combined = (stdout + stderr).decode(errors="replace")
-        # Engine errors fail a check; the only allowed one is the known teardown
-        # leak report printed after a script has already finished.
-        diagnostics = [line for line in combined.splitlines()
-                       if any(token in line for token in ("SCRIPT ERROR", "Parse Error", "ERROR:", "FAIL:"))
-                       and not any(allowed in line for allowed in ALLOWED_ERRORS)]
-        passes = [line for line in combined.splitlines() if "PASS:" in line]
+        diagnostics = failure_diagnostics(name, stdout, stderr)
+        lines = stdout.decode(errors="replace").splitlines() + stderr.decode(errors="replace").splitlines()
+        passes = [line for line in lines if "PASS:" in line]
         passed = code == 0 and not diagnostics and bool(passes)
         report["results"].append({"name": name, "command": cmd, "environment": isolated,
                                   "exit_code": code, "passed": passed,

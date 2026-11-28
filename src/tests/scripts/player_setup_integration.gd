@@ -20,12 +20,13 @@ func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
 
-func key(code: int, pressed: bool, echo := false) -> void:
+func key(code: int, pressed: bool, echo := false, shift := false) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
 	event.keycode = code
 	event.pressed = pressed
 	event.echo = echo
+	event.shift_pressed = shift
 	Input.parse_input_event(event)
 
 func button(device: int, code: int, pressed: bool) -> void:
@@ -42,6 +43,18 @@ func axis(device: int, code: int, value: float) -> void:
 	event.axis_value = value
 	Input.parse_input_event(event)
 
+func tap_button(device: int, code: int) -> void:
+	button(device, code, true)
+	await settle()
+	button(device, code, false)
+
+func mount_room_fixture() -> Node2D:
+	var scene: Node2D = load("res://src/ui/player_setup.tscn").instantiate()
+	scene.set_script(load("res://src/tests/scripts/player_setup_probe.gd"))
+	root.add_child(scene)
+	current_scene = scene
+	return scene
+
 func run() -> void:
 	# A connection-inventory fixture plus raw events does not prove hardware support.
 	await settle()
@@ -51,10 +64,7 @@ func run() -> void:
 	var campaign := Progress.completed_levels.duplicate(true)
 	var discoveries := Progress.recorded_discoveries.duplicate(true)
 	var unlocks := Progress.character_unlocks.duplicate(true)
-	room = load("res://src/ui/player_setup.tscn").instantiate()
-	room.set_script(load("res://src/tests/scripts/player_setup_probe.gd"))
-	root.add_child(room)
-	current_scene = room
+	room = mount_room_fixture()
 	if not check(room.slots == [null, null], "practice starts with two unassigned slots"):
 		return
 	# Use the real event dispatch path, including deferred scene-safe joins.
@@ -136,22 +146,46 @@ func run() -> void:
 	key(KEY_BACKSPACE, true)
 	await frames(24)
 	key(KEY_BACKSPACE, false)
-	if not check(room.slots[0] != null and left.velocity.x < -150, "Backspace remapped to move_left moves instead of leaving"):
+	if not check(room.slots[0] != null and left.velocity.x < -150 and is_zero_approx(right.velocity.x), "Backspace remapped to move_left moves only the keyboard player"):
+		return
+	key(KEY_BACKSPACE, true, false, true)
+	await settle()
+	key(KEY_BACKSPACE, false, false, true)
+	if not check(room.slots[0] == null and room.slots[1].body == right, "Shift+Backspace releases only the keyboard slot while the remap is active"):
+		return
+	button(0, JOY_BUTTON_DPAD_RIGHT, true)
+	await frames(10)
+	button(0, JOY_BUTTON_DPAD_RIGHT, false)
+	if not check(right.velocity.x > 150, "the retained controller player remains controllable"):
+		return
+	key(KEY_ENTER, true)
+	await settle()
+	key(KEY_ENTER, false)
+	if not check(room.slots[0] != null and room.slots[0].device == -1 and room.slots[1].body == right, "keyboard explicitly rejoins while the remap is active"):
 		return
 	InputMap.action_erase_events("move_left")
 	for event in left_events:
 		InputMap.action_add_event("move_left", event)
-	await frames(10)
+	var restart_events := InputMap.action_get_events("restart_demo")
+	settings.bind_key("restart_demo", KEY_BACKSPACE, false)
 	key(KEY_BACKSPACE, true)
 	await settle()
 	key(KEY_BACKSPACE, false)
-	if not check(room.slots[0] == null and room.slots[1].body == right, "leave preserves other character and slot identity"):
+	if not check(room.slots[0] == null and room.slots[1].body == right, "a campaign-only Backspace binding does not block keyboard leave"):
 		return
-	button(1, JOY_BUTTON_B, true)
-	await settle()
-	button(1, JOY_BUTTON_B, false)
-	if not check(current_scene == room and not room.returning, "an unjoined controller's B does not end practice"):
+	InputMap.action_erase_events("restart_demo")
+	for event in restart_events:
+		InputMap.action_add_event("restart_demo", event)
+	await tap_button(1, JOY_BUTTON_B)
+	if not check(current_scene == room and not room.returning, "a connected controller without a slot cannot end occupied practice"):
 		return
+	for device in [9, 0]:
+		# The connection inventory can change before deferred slot removal.
+		room.connected.erase(device)
+		await tap_button(device, JOY_BUTTON_B)
+		if not check(current_scene == room and not room.returning, "a disconnected controller cannot end occupied practice, even with a stale slot"):
+			return
+	room.connected.append(0)
 	button(1, JOY_BUTTON_START, true)
 	await settle()
 	button(1, JOY_BUTTON_START, false)
@@ -280,6 +314,22 @@ func run() -> void:
 	key(KEY_ESCAPE, false)
 	if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/front_end.tscn", "keyboard cancel still returns from practice to the solo menu"):
 		return
+	for join_first in [false, true]:
+		current_scene.free()
+		room = mount_room_fixture()
+		if join_first:
+			await tap_button(0, JOY_BUTTON_START)
+			if not check(room.slots[0] != null and room.slots[0].device == 0, "controller joins before leaving the last slot"):
+				return
+			await tap_button(0, JOY_BUTTON_BACK)
+		if not check(room.slots == [null, null], "practice has no owners before controller cancellation"):
+			return
+		await tap_button(9, JOY_BUTTON_B)
+		if not check(current_scene == room and not room.returning, "a disconnected controller cannot cancel an empty room"):
+			return
+		await tap_button(0, JOY_BUTTON_B)
+		if not check(current_scene != null and current_scene.scene_file_path == "res://src/ui/front_end.tscn", "connected B returns to the menu with no owners (previous owner: %s)" % join_first):
+			return
 	print("PASS: owned input with keyboard + controller and two synthetic controllers; equal abilities, no player collision, safe lifecycle, ladder-to-platform traversal, controller menu entry, keyboard/controller menu return and campaign isolation")
 	current_scene.free()
 	current_scene = null

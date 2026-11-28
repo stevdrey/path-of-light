@@ -33,6 +33,9 @@ func setup() -> void:
 	world.add_child(player)
 	movement = player.get_node("MovementComponent")
 	movement.use_player_control()
+	# This physics fixture can tear down in the same frame as a jump. Skip its
+	# audio playback so the dummy audio driver has no pending jump stream at exit.
+	movement.jump_sound.stream = null
 	await frames(12)
 
 func teardown() -> void:

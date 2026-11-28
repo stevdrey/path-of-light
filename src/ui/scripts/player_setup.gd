@@ -76,7 +76,7 @@ func _build_ui() -> void:
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(box)
-	for text in ["PRÁCTICA · DOS JUGADORES", "Entrar: Enter / Start    Salir del puesto: Retroceso / Back", "Teclado: controles de Opciones. Mando: palanca/cruceta, A para saltar.", "Lila y Sol usan figuras provisionales. La práctica no guarda progreso."]:
+	for text in ["PRÁCTICA · DOS JUGADORES", "Entrar: Enter / Start    Salir del puesto: Retroceso / Back", "Si Retroceso controla al jugador, usa Mayús + Retroceso para salir del puesto.", "Teclado: controles de Opciones. Mando: palanca/cruceta, A para saltar.", "Lila y Sol usan figuras provisionales. La práctica no guarda progreso."]:
 		var label := _label(text)
 		box.add_child(label)
 	roster = _label("")
@@ -107,7 +107,9 @@ func _input(event: InputEvent) -> void:
 	if returning:
 		return
 	var keyboard_cancel := event is InputEventKey and event.is_action_pressed("ui_cancel") and not event.is_echo()
-	var controller_cancel: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B and _slot_for_device(event.device) >= 0
+	var controller_cancel := false
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B:
+		controller_cancel = _device_connected(event.device) and (_slot_for_device(event.device) >= 0 or slots.count(null) == slots.size())
 	if keyboard_cancel or controller_cancel:
 		_return_to_menu()
 		get_viewport().set_input_as_handled()
@@ -121,7 +123,8 @@ func _input(event: InputEvent) -> void:
 		var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
 		var gameplay := _is_gameplay_key(event)
 		join = event.pressed and code == KEY_ENTER and (not gameplay or _slot_for_device(KEYBOARD) < 0)
-		leave = event.pressed and code == KEY_BACKSPACE and not gameplay
+		# Reserve the chord so a remapped Backspace still has a separate leave action.
+		leave = event.pressed and code == KEY_BACKSPACE and (event.shift_pressed or not gameplay)
 	elif event is InputEventJoypadButton:
 		join = event.pressed and event.button_index == JOY_BUTTON_START
 		leave = event.pressed and event.button_index == JOY_BUTTON_BACK
@@ -139,7 +142,7 @@ func _input(event: InputEvent) -> void:
 			slot.control.feed_event(event)
 
 func _is_gameplay_key(event: InputEvent) -> bool:
-	for action in GameSettings.ACTIONS:
+	for action in DEVICE_CONTROL.ACTIONS:
 		if event.is_action(action):
 			return true
 	return false
