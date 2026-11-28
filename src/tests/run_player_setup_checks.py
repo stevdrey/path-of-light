@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 CHECKS = ("player_setup", "jump_assists", "contextual_interaction",
           "front_end_navigation", "two_levels")
+ALLOWED_ERRORS = ("resources still in use at exit",)
 
 
 def sha(path):
@@ -55,8 +56,11 @@ def main():
         for stream, data in (("stdout", stdout), ("stderr", stderr)):
             (args.output / f"{name}.{stream}.log").write_bytes(data)
         combined = (stdout + stderr).decode(errors="replace")
+        # Engine errors fail a check; the only allowed one is the known teardown
+        # leak report printed after a script has already finished.
         diagnostics = [line for line in combined.splitlines()
-                       if any(token in line for token in ("SCRIPT ERROR", "Parse Error", "FAIL:"))]
+                       if any(token in line for token in ("SCRIPT ERROR", "Parse Error", "ERROR:", "FAIL:"))
+                       and not any(allowed in line for allowed in ALLOWED_ERRORS)]
         passes = [line for line in combined.splitlines() if "PASS:" in line]
         passed = code == 0 and not diagnostics and bool(passes)
         report["results"].append({"name": name, "command": cmd, "environment": isolated,

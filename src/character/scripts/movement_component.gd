@@ -59,11 +59,11 @@ func clear_input_intent() -> void:
 	independent_jump_pressed = false
 	suppress_jump_once = false
 	is_crouching = false
-	climbing = false
-	body.set_collision_mask_value(2, true)
 
 func reset_after_relocation() -> void:
 	clear_input_intent()
+	climbing = false
+	body.set_collision_mask_value(2, true)
 	nearby_ladders.clear()
 	ladder_contacts = 0
 

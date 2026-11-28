@@ -130,10 +130,27 @@ func run() -> void:
 	if not check(left.velocity.x > 150 and is_zero_approx(right.velocity.x), "remapped keyboard remains device isolated"):
 		return
 	key(KEY_E, false)
+	# A room shortcut remapped to gameplay stays gameplay for the owner.
+	var left_events := InputMap.action_get_events("move_left")
+	settings.bind_key("move_left", KEY_BACKSPACE, false)
+	key(KEY_BACKSPACE, true)
+	await frames(24)
+	key(KEY_BACKSPACE, false)
+	if not check(room.slots[0] != null and left.velocity.x < -150, "Backspace remapped to move_left moves instead of leaving"):
+		return
+	InputMap.action_erase_events("move_left")
+	for event in left_events:
+		InputMap.action_add_event("move_left", event)
+	await frames(10)
 	key(KEY_BACKSPACE, true)
 	await settle()
 	key(KEY_BACKSPACE, false)
 	if not check(room.slots[0] == null and room.slots[1].body == right, "leave preserves other character and slot identity"):
+		return
+	button(1, JOY_BUTTON_B, true)
+	await settle()
+	button(1, JOY_BUTTON_B, false)
+	if not check(current_scene == room and not room.returning, "an unjoined controller's B does not end practice"):
 		return
 	button(1, JOY_BUTTON_START, true)
 	await settle()
@@ -184,6 +201,9 @@ func run() -> void:
 	if not check(room.slots[0].control.horizontal() == 0 and room.slots[0].control.climb_axis() == 0 and not room.slots[0].control.wants_jump(), "focus loss neutralizes axes, buttons and jump edges"):
 		return
 	var focus_y := left.position.y
+	await frames(10)
+	if not check(left_move.climbing and left.position.y <= focus_y + 0.5, "focus loss keeps the player hanging on the ladder"):
+		return
 	button(1, JOY_BUTTON_DPAD_UP, true)
 	await frames(6)
 	if not check(left_move.ladder_contacts > 0 and left_move.climbing and left.position.y < focus_y, "focus loss retains ladder overlaps so fresh up resumes climbing"):
@@ -240,16 +260,7 @@ func run() -> void:
 	if not check(practice_button != null, "practice is accessible from the main menu"):
 		return
 	await settle()
-	button(0, JOY_BUTTON_A, true)
-	button(0, JOY_BUTTON_A, false)
-	await settle()
-	if not check(current_scene == menu and menu.play_button.has_focus(), "controller A does not open practice while Play has focus"):
-		return
-	for i in 3:
-		button(0, JOY_BUTTON_DPAD_DOWN, true)
-		button(0, JOY_BUTTON_DPAD_DOWN, false)
-		await settle()
-	if not check(practice_button.has_focus(), "controller D-pad reaches the practice button"):
+	if not check(practice_button.has_focus() and practice_button == menu.practice_button, "returning from practice restores focus to the practice button"):
 		return
 	button(0, JOY_BUTTON_A, true)
 	for i in 10:

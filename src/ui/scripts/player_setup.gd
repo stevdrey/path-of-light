@@ -107,7 +107,7 @@ func _input(event: InputEvent) -> void:
 	if returning:
 		return
 	var keyboard_cancel := event is InputEventKey and event.is_action_pressed("ui_cancel") and not event.is_echo()
-	var controller_cancel: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B
+	var controller_cancel: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B and _slot_for_device(event.device) >= 0
 	if keyboard_cancel or controller_cancel:
 		_return_to_menu()
 		get_viewport().set_input_as_handled()
@@ -116,8 +116,12 @@ func _input(event: InputEvent) -> void:
 	var join := false
 	var leave := false
 	if event is InputEventKey and not event.echo:
-		join = event.pressed and event.keycode == KEY_ENTER
-		leave = event.pressed and event.keycode == KEY_BACKSPACE
+		# Match bindings by physical key; a key remapped to gameplay stays gameplay
+		# once the keyboard owns a slot.
+		var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		var gameplay := _is_gameplay_key(event)
+		join = event.pressed and code == KEY_ENTER and (not gameplay or _slot_for_device(KEYBOARD) < 0)
+		leave = event.pressed and code == KEY_BACKSPACE and not gameplay
 	elif event is InputEventJoypadButton:
 		join = event.pressed and event.button_index == JOY_BUTTON_START
 		leave = event.pressed and event.button_index == JOY_BUTTON_BACK
@@ -133,6 +137,12 @@ func _input(event: InputEvent) -> void:
 	for slot in slots:
 		if slot != null:
 			slot.control.feed_event(event)
+
+func _is_gameplay_key(event: InputEvent) -> bool:
+	for action in GameSettings.ACTIONS:
+		if event.is_action(action):
+			return true
+	return false
 
 func join_device(device: int) -> bool:
 	if not is_inside_tree() or returning or device < KEYBOARD or _slot_for_device(device) >= 0:
@@ -199,6 +209,7 @@ func leave_device(device: int) -> void:
 	remove_child(body)
 	body.queue_free()
 	slots[index] = null
+	notice.text = ""
 	_refresh_roster()
 
 func _connection_changed(device: int, connected: bool) -> void:
@@ -215,11 +226,15 @@ func _notification(what: int) -> void:
 
 func _refresh_roster() -> void:
 	var lines: PackedStringArray = []
+	var pads := 0
 	for index in slots.size():
 		var owner := "Libre"
 		if slots[index] != null:
 			var device: int = slots[index].device
-			owner = "Teclado" if device == KEYBOARD else "Mando %d" % (device + 1)
+			# Number pads by slot order; runtime device IDs are not contiguous.
+			if device != KEYBOARD:
+				pads += 1
+			owner = "Teclado" if device == KEYBOARD else "Mando %d" % pads
 		lines.append("%s: %s" % [NAMES[index], owner])
 	roster.text = "    |    ".join(lines)
 
@@ -234,7 +249,9 @@ func _return_to_menu() -> void:
 
 func _finish_return() -> void:
 	get_tree().root.set_meta("skip_intro_splash", true)
+	get_tree().root.set_meta("focus_practice", true)
 	var error := get_tree().change_scene_to_file("res://src/ui/front_end.tscn")
 	if error != OK:
 		returning = false
+		get_tree().root.remove_meta("focus_practice")
 		notice.text = "No se pudo abrir el menú. Reintenta."
